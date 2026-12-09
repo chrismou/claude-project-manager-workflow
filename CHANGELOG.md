@@ -5,6 +5,50 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-09
+
+### Added
+
+- **Effort levels** - `/pm` and `/pm-auto` accept one level flag as the first argument:
+  `--low`, the default (no flag), `--high`, or `--max`. Each level sets both the model and the
+  reasoning effort of every agent, so the Architect, Coder, QA and Reviewer can each run at a
+  different cost and depth. `--max` replaces the Fable-for-everything behaviour of `--complex`,
+  and `--complex` is kept permanently as an alias of `--max`. The flag rules are unchanged: exact
+  and case-sensitive, first token only, and a task starting with an ordinary word such as
+  "high-priority" or "max retries" runs at the default level. Passing a second level flag makes
+  the orchestrator ask which one was meant. For any non-default level the orchestrator announces
+  the active level and each agent's model and effort before Phase 1. The level is sticky across
+  all re-runs.
+- **Coder escalate-on-failure** - when QA reports the same issue twice in a row, the next Coder
+  fix call runs one level up. It stays escalated until QA stops reporting that issue, then
+  returns to the session level. Only the Coder escalates, the session level does not change, and
+  no confirmation is needed, so the rule also applies to `/pm-auto`.
+- **Runtime level changes at gates** - at GATE 1 or GATE 2, an explicit request to change the
+  level, effort or model moves the pipeline to that level, up or down. A generic "deeper or more
+  thorough" request moves up one level, capped at `--max`. Level words used in another sense
+  (for example "a high-level summary") do not change the level.
+- **Effort verification in the README** - the README now includes a script that reads the
+  per-session transcript sidecars and prints the requested and resolved model and effort for each
+  agent, so an override that did not take effect can be spotted after a run.
+
+### Changed
+
+- Every agent now pins its effort explicitly in its frontmatter, in addition to its pinned model.
+  An unset effort does not fall back to the API default for the model, so each agent's default
+  effort is now stated rather than inherited. Default-level values: architect `opus-5-5` at
+  `high`, coder `sonnet-5-5` at `high`, qa-tester `opus-5-5` at `medium`, reviewer `sonnet-5-5`
+  at `high`, documenter `haiku-5-5` at `medium`.
+- `documenter` moved from `claude-haiku-4-5` to `claude-haiku-5-5` and runs at `medium` effort at
+  every level.
+- Fable failure handling now covers every Fable call, not only Architect and QA calls at
+  `--complex`. This includes a Fable spawn refused by the harness (for example because the model
+  bills usage credits and the chat is not on Fable). In attended `/pm` runs the pipeline pauses
+  and offers `Retry` or `Opus`, where `Opus` continues that agent on Opus 5.5 and QA keeps its
+  effort. In unattended `/pm-auto` runs the pipeline aborts and disarms permissionless mode, as
+  before.
+- The README's "Complex mode" section is now "Effort levels", and the Agents table shows the
+  model and effort for each level.
+
 ## [0.4.0] - 2026-07-28
 
 ### Added

@@ -77,6 +77,13 @@ Or, to run with auto-approved tool calls (except the deny list):
 /chrismou-project-manager:pm Add rate limiting to the public API endpoints
 ```
 
+With an effort level (see [Effort levels](#effort-levels)):
+
+```
+/chrismou-project-manager:pm --high Add rate limiting to the public API endpoints
+/chrismou-project-manager:pm --low Fix the typo in the installation docs
+```
+
 ### What to expect (`pm`)
 
 1. The Architect analyses your project and writes a plan to `plans/YYYYMMDD-slug.md`, surfacing any clarification questions (assumptions, open decisions, edge cases) that need resolution before implementation. You'll see the plan path printed.
@@ -105,31 +112,56 @@ Or, to run with auto-approved tool calls (except the deny list):
 - Existing `deny` or `ask` rules in your Claude Code settings are not affected — the hook cannot override them.
 - The flag has a 2-hour TTL. A run longer than 2 hours will silently revert to normal prompting.
 
-### Complex mode
+### Effort levels
 
-Both commands accept a `--complex` flag as the first argument, which moves the pipeline up a model tier for demanding tasks: the Architect and QA run on Fable 5, and the Coder and Reviewer run on Opus. The Documenter is unchanged. See the [Agents](#agents) table for the models used in each mode.
+Both commands accept one level flag as the first argument. Each level sets both the model and the reasoning effort of every agent. See the [Agents](#agents) table for the exact values.
+
+| Level | Flag | Use it for |
+| --- | --- | --- |
+| Low | `--low` | Small, well-understood changes where cost matters most |
+| Default | none | Everyday tasks |
+| High | `--high` | Harder tasks: Fable architect, Opus coder, stronger QA |
+| Max | `--max` (alias `--complex`) | The most demanding tasks: Fable architect and QA, Opus coder and reviewer |
 
 ```
-/chrismou-project-manager:pm --complex <description of your task>
-/chrismou-project-manager:pm-auto --complex <description of your task>
+/chrismou-project-manager:pm --high <description of your task>
+/chrismou-project-manager:pm-auto --max <description of your task>
 ```
 
-The flag must be the first token on the command line, exact and case-sensitive. A task starting with the ordinary word "complex" (e.g. "complex refactor of the auth module") is not affected — only the literal `--complex` prefix activates the mode.
+The flag must be the first token on the command line, exact and case-sensitive. Plain words are not affected: a task starting with "high-priority", "max retries" or "complex refactor" runs at the default level. Only one level flag is accepted; if a second one follows, the orchestrator asks which you meant. `--complex` is kept permanently as an alias of `--max`.
 
-When active, the orchestrator announces "Complex mode: the architect and QA will run on Fable 5, and the coder and reviewer on Opus" before Phase 1 starts, and passes `model: fable` on every Architect and QA call and `model: opus` on every Coder and Reviewer call for the session. The mode is sticky — once set, it applies to all re-runs including clarification loops, fix loops, and gate-loopbacks.
+For any non-default level the orchestrator announces the active level and each agent's model/effort before Phase 1. The level is sticky: it applies to every re-run, including clarification loops, fix loops, and gate loop-backs.
 
-The per-call override only accepts aliases, so the complex-mode Coder and Reviewer run on whichever Opus version Claude Code currently resolves `opus` to. Standard-mode models are pinned by full version ID.
+**Why these defaults:** Sonnet 5.5 at medium effort loses roughly 7 points on SWE-bench Pro and about 15 on an internal agentic-coding benchmark compared with high, so the default Coder and Reviewer stay on Sonnet at high. Opus 5.5 at medium beats Sonnet 5.5 at high by roughly 5-9 points for about 2-2.5x the cost, which is why it is reserved for `--high` and above.
 
-**Runtime escalation:** If you start without `--complex` and then decide at GATE 1 or GATE 2 that you want a deeper plan, say so in your feedback. The orchestrator will switch to the complex-mode models for subsequent agent runs.
+**Runtime changes:** At GATE 1 or GATE 2, explicitly asking to change the level, effort or model in your feedback (for example "redo this at high") switches to it, up or down. Asking for "complex mode" means `--max`, explicitly asking for Fable means at least `--high`, and a generic "deeper / more thorough plan" moves up one level, capped at `--max`. A level word used in another sense (e.g. "handle max retries", "a high-level summary") is not a level request.
+
+**Escalate on failure:** If QA reports the same issue twice in a row, the next Coder fix call runs one level up (for example Opus 5.5 at medium in a default run). It stays there until QA stops reporting that issue, then returns to the session level. Only the Coder escalates, and the session level itself does not change. Re-running only failures at higher effort matched or beat running everything higher, for less cost. This needs no confirmation, so it also applies to `pm-auto`.
+
+**Pinning:** The default level uses the pinned full model IDs and explicit `effort` set in each agent's frontmatter. Where a level passes a `model` override, the override only accepts aliases, so that agent runs on whichever version Claude Code currently resolves `sonnet`, `opus` or `fable` to; where only `effort` is overridden, the model stays pinned. Effort is always pinned explicitly because an unset effort is not the API default. Setting `CLAUDE_CODE_EFFORT_LEVEL` pins effort for all agents and overrides the effort half of every level (the model half still applies).
 
 **Fable availability:**
 
-Fable 5 is entitlement- and credit-gated. If an Architect or QA call fails or a consent prompt appears:
+Fable is entitlement- and credit-gated, and is used by the Architect at `--high` and `--max`, and by QA at `--max`. If such a call fails, a consent prompt appears, or the spawn is refused (for example because the model bills usage credits and the chat is not on Fable):
 
-- **`pm` (attended):** The pipeline pauses and reports what happened. Reply `Retry` to try Fable again, or `Standard` to continue that agent on Opus 5.5.
-- **`pm-auto` (unattended):** The pipeline aborts and disarms permissionless mode immediately. If the failure was on a QA call, the Coder's changes are left in the working tree without having passed QA or review. Re-run without `--complex` or resolve Fable availability first.
+- **`pm` (attended):** The pipeline pauses and reports what happened. Reply `Retry` to try Fable again, or `Opus` to continue that agent on Opus 5.5 (QA keeps its effort).
+- **`pm-auto` (unattended):** The pipeline aborts and disarms permissionless mode immediately. If the failure was on a QA call, the Coder's changes are left in the working tree without having passed QA or review. Re-run at a level that does not use Fable for that agent, or resolve Fable availability first.
 
-**Verification note:** The model override fails silently — if it does not take, the agent runs on its standard-mode model and produces perfectly good output, indistinguishable at a glance. The "Complex mode: …" announcement reports intent, not outcome. To verify which model actually ran, check the per-session transcript sidecars: `~/.claude/projects/<project-slug>/<session-id>/subagents/agent-*.jsonl`. Each assistant entry records `.message.model`. This is an internal format verified against Claude Code 2.1.220 only and should be used for post-hoc QA, not as an in-run indicator.
+**Verification note:** Model and effort overrides can fail silently - if one does not take, the agent runs on a different model or effort and produces perfectly good output, indistinguishable at a glance. The announcement reports intent, not outcome, for both model and effort. To verify what actually ran, check the per-session transcript sidecars in `~/.claude/projects/<project-slug>/<session-id>/subagents/`: each `*.meta.json` records the requested `model` and `effort` (a hint only: for spawns with no override it can show the frontmatter-resolved model ID), and each assistant entry in the matching `*.jsonl` records the resolved `.message.model` and `.effort`:
+
+```sh
+SLUG=$(pwd | tr '/' '-')
+SESSION="${CLAUDE_CODE_SESSION_ID:?set to the session id}"
+for m in ~/.claude/projects/"$SLUG"/"$SESSION"/subagents/*.meta.json; do
+  printf '%-42s requested=%-22s ' "$(jq -r .agentType "$m")" \
+    "$(jq -r '[.model // "-", .effort // "-"] | join("/")' "$m")"
+  jq -r 'select(.type=="assistant") | "\(.message.model)/\(.effort)"' "${m%.meta.json}.jsonl" \
+    | sort -u | tr '\n' ' '
+  echo
+done
+```
+
+The `CLAUDE_CODE_SESSION_ID` variable exists only inside Claude Code's shell; otherwise use the session id from the `pm-auto` ARM output or the directory name under `~/.claude/projects/<slug>/`. The `.jsonl` value is the authority; `requested` is a hint. A mismatch with the table means the override was dropped, clamped (org effort cap, unsupported `max`), or overridden by `CLAUDE_CODE_EFFORT_LEVEL`. This is an internal format verified against Claude Code 2.1.340 only and should be used for post-hoc QA, not as an in-run indicator.
 
 ## Permissionless mode deny list
 
@@ -290,13 +322,15 @@ If you want to add an additional project-specific guard on a deployment script:
 
 ## Agents
 
-| Agent      | Model             | `--complex` model | Role                                                                         |
-| ---------- | ----------------- | ----------------- | ---------------------------------------------------------------------------- |
-| architect  | claude-opus-5-5   | fable             | Writes technical design docs, surfaces clarifications and open questions      |
-| coder      | claude-sonnet-5-5 | opus              | Implements the plan                                                          |
-| qa-tester  | claude-opus-5-5   | fable             | Runs tests, build and CI checks, exercises the change, finds bugs and gaps   |
-| reviewer   | claude-sonnet-5-5 | opus              | Security, performance, and style audit                                       |
-| documenter | claude-haiku-4-5  | claude-haiku-4-5  | Updates docs and CHANGELOG                                                   |
+Each cell is `model / effort`. A cell shows a full pinned ID where the model comes from the agent's frontmatter, and an alias only where the level passes a `model` override.
+
+| Agent      | Role                                                                       | `--low`                    | Default                   | `--high`                  | `--max` (alias `--complex`) |
+| ---------- | -------------------------------------------------------------------------- | -------------------------- | ------------------------- | ------------------------- | --------------------------- |
+| architect  | Writes technical design docs, surfaces clarifications and open questions   | sonnet / high              | claude-opus-5-5 / high    | fable / high              | fable / high                |
+| coder      | Implements the plan                                                        | claude-sonnet-5-5 / medium | claude-sonnet-5-5 / high  | opus / medium             | opus / high                 |
+| qa-tester  | Runs tests, build and CI checks, exercises the change, finds bugs and gaps | sonnet / high              | claude-opus-5-5 / medium  | claude-opus-5-5 / high    | fable / high                |
+| reviewer   | Security, performance, and style audit                                     | claude-sonnet-5-5 / medium | claude-sonnet-5-5 / high  | claude-sonnet-5-5 / high  | opus / high                 |
+| documenter | Updates docs and CHANGELOG                                                 | claude-haiku-5-5 / medium  | claude-haiku-5-5 / medium | claude-haiku-5-5 / medium | claude-haiku-5-5 / medium   |
 
 ## Project structure
 
