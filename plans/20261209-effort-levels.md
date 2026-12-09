@@ -7,6 +7,7 @@ Revision: 2 (records the user's answers to Q1-Q3 and confirms assumptions A2-A5;
 **Branch base:** `main` at `97eb86e` (fetch/pull first — see §5.9)
 **Branch name:** `feature/effort-levels` (no ticket id; new feature — per global branch rules)
 **Version:** `0.4.0` → `0.5.0` (minor)
+**PR:** https://github.com/chrismou/claude-project-manager-workflow/pull/8
 
 ---
 
