@@ -45,6 +45,12 @@ If `SESSION_UUID` is empty, stop and tell the user:
 > This should not happen in a normal Claude Code session. Check that you are running inside
 > Claude Code (not a plain shell) and that you have a recent version installed.
 
+No-Fable mode is on for this run if `--no-fable` is one of the leading flags of `$ARGUMENTS` (the
+unbroken run of `--low`, `--high`, `--max`, `--complex` and `--no-fable` tokens at the very start).
+This is used only for the confirmation below; the `pm` pipeline parses the flags itself. The armed
+confirmation is not the `pm` level announcement: at `--low`, `--high` and `--max` the pipeline
+still outputs its own announcement before its first tool call.
+
 Write `<project_root>/.claude/.pm-permissionless.json`:
 
 ```json
@@ -71,16 +77,26 @@ Confirm to the user:
 > - If `--high`, `--max` or `--complex` was passed, the architect (`--high`, `--max`) and QA
 >   (`--max`) run on Fable 5.2, which is entitlement- and credit-gated. If it is unavailable in
 >   this unattended run, the pipeline aborts and disarms permissionless mode rather than waiting
->   for input. `--low` and the default level do not use Fable.
+>   for input. `--low` and the default level do not use Fable. To avoid Fable at any level, add
+>   `--no-fable`. (Omit this bullet if no-Fable mode is on.)
+> - **No-Fable mode is on** (from `--no-fable`): Fable 5.2 will
+>   not be called in this run unless you explicitly ask for Fable at a gate and confirm it. At
+>   `--high` and `--max` the architect, and QA at `--max`, run on Opus 5.5 at xhigh effort
+>   instead. (Omit this bullet if no-Fable mode is off.)
+
+These bullets reflect the flags as typed. If the `pm` pipeline later resolves a near-miss flag
+(e.g. `--nofable`) to `--no-fable` after you confirm it, the Fable warning above no longer applies:
+the `pm` level announcement is authoritative.
 
 ## Pipeline
 
 Invoke the `chrismou-project-manager:pm` skill with `$ARGUMENTS` and follow it in
 full. Do not restate or reinterpret the pipeline — it is defined there.
 
-If `$ARGUMENTS` begins with a level flag (`--low`, `--high`, `--max`, or its alias `--complex`), it
-is forwarded to the `pm` pipeline, which parses and consumes it there. No separate handling is
-needed here - the flag is not written to the flag file and never becomes part of the task description.
+If `$ARGUMENTS` begins with a level flag (`--low`, `--high`, `--max`, or its alias `--complex`)
+and/or the `--no-fable` modifier, in either order, they are forwarded to the `pm` pipeline, which
+parses and consumes them there. Pass `$ARGUMENTS` through unchanged - do not strip or reorder the
+flags. They are not written to the flag file and never become part of the task description.
 
 ## DISARM
 

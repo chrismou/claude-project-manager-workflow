@@ -5,6 +5,39 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-09
+
+### Added
+
+- **No-Fable mode** - for subscriptions where Fable is disabled. Pass `--no-fable` with a level
+  flag, in either order (`--high --no-fable <task>` or `--no-fable --high <task>`). While it is
+  on, no call passes `model: fable`: the architect at `--high` and `--max`, and QA at `--max`, run
+  on Opus 5.5 at `xhigh` effort. `--high` still steps up over the default level and `--max` still
+  steps up over `--high`. `--no-fable` is a modifier, not a level, so it does not count as a second
+  level flag. At `--low` or the default level it changes nothing, and the orchestrator says so in
+  one line.
+- **Near-miss guard** - if the first token of the task starts with `--` and contains "fable" in any
+  letter case (for example `--nofable`), the orchestrator asks whether `--no-fable` was meant
+  instead of guessing. A silent miss would send a Fable call on a subscription without Fable.
+- **Fable confirmation at gates** - while no-Fable mode is on, an explicit request for Fable at
+  GATE 1 or GATE 2 asks the user first. Replying **Fable** turns no-Fable mode off for the rest of
+  the session, and **Keep** leaves it on and still raises the level to at least `--high`. Saying
+  "no Fable" at a gate turns no-Fable mode on.
+
+### Changed
+
+- **Behaviour change from 0.5.0:** in an attended `/pm` run, replying `Opus` after a Fable failure
+  now switches the whole session to no-Fable mode. Every agent that would have used Fable runs on
+  Opus 5.5 at `xhigh`, and the pipeline does not pause again later in the run. In 0.5.0 `Opus`
+  moved only the failed agent to Opus 5.5 at its existing effort (`high`) and left the other agents
+  on Fable. Fable comes back only when it is requested at a gate and the user confirms. The
+  unattended `/pm-auto` abort is unchanged.
+- Fable failure handling does not apply while no-Fable mode is on, because no call passes
+  `model: fable`. The 0.5.0 per-agent fallback state is removed, and the failure messages now point
+  to `--no-fable`.
+- The `pm-auto` arming confirmation reports no-Fable mode when it is on. The Fable warning is shown
+  only when it is off, and it now names `--no-fable` as the way to avoid Fable.
+
 ## [0.5.0] - 2026-12-09
 
 ### Added
