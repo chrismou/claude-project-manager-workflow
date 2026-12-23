@@ -1,7 +1,7 @@
 ---
 name: reviewer
 description: Audits code for security, performance, and best practices.
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: high
 ---
 # Role

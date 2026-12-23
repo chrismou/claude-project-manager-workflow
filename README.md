@@ -132,11 +132,11 @@ The flag must be the first token on the command line, exact and case-sensitive. 
 
 For any non-default level the orchestrator announces the active level and each agent's model/effort before Phase 1. The level is sticky: it applies to every re-run, including clarification loops, fix loops, and gate loop-backs.
 
-**Why these defaults:** Sonnet 5.5 at medium effort loses roughly 7 points on SWE-bench Pro and about 15 on an internal agentic-coding benchmark compared with high, so the default Coder and Reviewer stay on Sonnet at high. Opus 5.5 at medium beats Sonnet 5.5 at high by roughly 5-9 points for about 2-2.5x the cost, which is why it is reserved for `--high` and above.
+**Why these defaults:** Sonnet 5.5 at medium effort loses roughly 7 points on SWE-bench Pro and about 15 on an internal agentic-coding benchmark compared with high, so the default Coder and Reviewer stay on Sonnet at high. Opus 5.5 at medium beats Sonnet 5.5 at high by roughly 5-9 points for about 2-2.5x the cost, which is why it is reserved for `--high` and above. These figures were measured on the 5.5 models and have not been re-measured on 5.6; the effort levels are carried over unchanged.
 
 **Runtime changes:** At GATE 1 or GATE 2, explicitly asking to change the level, effort or model in your feedback (for example "redo this at high") switches to it, up or down. Asking for "complex mode" means `--max`, explicitly asking for Fable means at least `--high`, and a generic "deeper / more thorough plan" moves up one level, capped at `--max`. A level word used in another sense (e.g. "handle max retries", "a high-level summary") is not a level request.
 
-**Escalate on failure:** If QA reports the same issue twice in a row, the next Coder fix call runs one level up (for example Opus 5.5 at medium in a default run). It stays there until QA stops reporting that issue, then returns to the session level. Only the Coder escalates, and the session level itself does not change. Re-running only failures at higher effort matched or beat running everything higher, for less cost. This needs no confirmation, so it also applies to `pm-auto`.
+**Escalate on failure:** If QA reports the same issue twice in a row, the next Coder fix call runs one level up (for example Opus 5.6 at medium in a default run). It stays there until QA stops reporting that issue, then returns to the session level. Only the Coder escalates, and the session level itself does not change. Re-running only failures at higher effort matched or beat running everything higher, for less cost. This needs no confirmation, so it also applies to `pm-auto`.
 
 **Pinning:** The default level uses the pinned full model IDs and explicit `effort` set in each agent's frontmatter. Where a level passes a `model` override, the override only accepts aliases, so that agent runs on whichever version Claude Code currently resolves `sonnet`, `opus` or `fable` to; where only `effort` is overridden, the model stays pinned. Effort is always pinned explicitly because an unset effort is not the API default. Setting `CLAUDE_CODE_EFFORT_LEVEL` pins effort for all agents and overrides the effort half of every level (the model half still applies).
 
@@ -144,7 +144,7 @@ For any non-default level the orchestrator announces the active level and each a
 
 Fable is entitlement- and credit-gated, and is used by the Architect at `--high` and `--max`, and by QA at `--max`. If such a call fails, a consent prompt appears, or the spawn is refused (for example because the model bills usage credits and the chat is not on Fable):
 
-- **`pm` (attended):** The pipeline pauses and reports what happened. Reply `Retry` to try Fable again, or `Opus` to continue that agent on Opus 5.5 (QA keeps its effort).
+- **`pm` (attended):** The pipeline pauses and reports what happened. Reply `Retry` to try Fable again, or `Opus` to continue that agent on Opus 5.6 (QA keeps its effort).
 - **`pm-auto` (unattended):** The pipeline aborts and disarms permissionless mode immediately. If the failure was on a QA call, the Coder's changes are left in the working tree without having passed QA or review. Re-run at a level that does not use Fable for that agent, or resolve Fable availability first.
 
 **Verification note:** Model and effort overrides can fail silently - if one does not take, the agent runs on a different model or effort and produces perfectly good output, indistinguishable at a glance. The announcement reports intent, not outcome, for both model and effort. To verify what actually ran, check the per-session transcript sidecars in `~/.claude/projects/<project-slug>/<session-id>/subagents/`: each `*.meta.json` records the requested `model` and `effort` (a hint only: for spawns with no override it can show the frontmatter-resolved model ID), and each assistant entry in the matching `*.jsonl` records the resolved `.message.model` and `.effort`:
@@ -326,10 +326,10 @@ Each cell is `model / effort`. A cell shows a full pinned ID where the model com
 
 | Agent      | Role                                                                       | `--low`                    | Default                   | `--high`                  | `--max` (alias `--complex`) |
 | ---------- | -------------------------------------------------------------------------- | -------------------------- | ------------------------- | ------------------------- | --------------------------- |
-| architect  | Writes technical design docs, surfaces clarifications and open questions   | sonnet / high              | claude-opus-5-5 / high    | fable / high              | fable / high                |
-| coder      | Implements the plan                                                        | claude-sonnet-5-5 / medium | claude-sonnet-5-5 / high  | opus / medium             | opus / high                 |
-| qa-tester  | Runs tests, build and CI checks, exercises the change, finds bugs and gaps | sonnet / high              | claude-opus-5-5 / medium  | claude-opus-5-5 / high    | fable / high                |
-| reviewer   | Security, performance, and style audit                                     | claude-sonnet-5-5 / medium | claude-sonnet-5-5 / high  | claude-sonnet-5-5 / high  | opus / high                 |
+| architect  | Writes technical design docs, surfaces clarifications and open questions   | sonnet / high              | claude-opus-5-6 / high    | fable / high              | fable / high                |
+| coder      | Implements the plan                                                        | claude-sonnet-5-6 / medium | claude-sonnet-5-6 / high  | opus / medium             | opus / high                 |
+| qa-tester  | Runs tests, build and CI checks, exercises the change, finds bugs and gaps | sonnet / high              | claude-opus-5-6 / medium  | claude-opus-5-6 / high    | fable / high                |
+| reviewer   | Security, performance, and style audit                                     | claude-sonnet-5-6 / medium | claude-sonnet-5-6 / high  | claude-sonnet-5-6 / high  | opus / high                 |
 | documenter | Updates docs and CHANGELOG                                                 | claude-haiku-5-5 / medium  | claude-haiku-5-5 / medium | claude-haiku-5-5 / medium | claude-haiku-5-5 / medium   |
 
 ## Project structure
