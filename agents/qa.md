@@ -1,7 +1,7 @@
 ---
 name: qa-tester
 description: Use this agent to review newly written code for bugs, edge cases, missing error handling, and test coverage gaps. Invoke after implementation is complete.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 tools:
   - Read

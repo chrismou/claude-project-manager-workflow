@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.1] - 2026-12-23
+
+### Changed
+
+- The Architect and QA now default to `claude-opus-5-6` (from `claude-opus-5-5`), and the Coder and
+  Reviewer to `claude-sonnet-5-6` (from `claude-sonnet-5-5`). The Documenter stays on
+  `claude-haiku-5-5`. Effort levels are unchanged.
+- The level table, announcements and Fable fallback messages now refer to Opus 5.6 and Sonnet 5.6.
+
 ## [0.5.0] - 2026-12-09
 
 ### Added

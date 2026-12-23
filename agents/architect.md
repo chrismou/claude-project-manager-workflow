@@ -1,7 +1,7 @@
 ---
 name: architect
 description: Analyzes requirements and creates technical execution plans.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 ---
 # Role

@@ -32,16 +32,16 @@ Rules that matter:
 Use `TASK` - never the raw "$ARGUMENTS" - everywhere the pipeline below refers to the task.
 
 **Announcement:** for any non-default `LEVEL`, state once, before Phase 1, which level is active and
-the model/effort of each agent (from the table below, using "Fable 5.2", "Opus 5.5", "Sonnet 5.5"
+the model/effort of each agent (from the table below, using "Fable 5.2", "Opus 5.6", "Sonnet 5.6"
 and "Haiku 5.5"). If `--complex` was used, say that it is an alias for `--max`. At the default level
 print nothing.
 
 | Agent        | `--low`             | default            | `--high`           | `--max` (alias `--complex`) |
 | ------------ | ------------------- | ------------------ | ------------------ | --------------------------- |
-| `architect`  | Sonnet 5.5 / high   | Opus 5.5 / high    | Fable 5.2 / high   | Fable 5.2 / high            |
-| `coder`      | Sonnet 5.5 / medium | Sonnet 5.5 / high  | Opus 5.5 / medium  | Opus 5.5 / high             |
-| `qa-tester`  | Sonnet 5.5 / high   | Opus 5.5 / medium  | Opus 5.5 / high    | Fable 5.2 / high            |
-| `reviewer`   | Sonnet 5.5 / medium | Sonnet 5.5 / high  | Sonnet 5.5 / high  | Opus 5.5 / high             |
+| `architect`  | Sonnet 5.6 / high   | Opus 5.6 / high    | Fable 5.2 / high   | Fable 5.2 / high            |
+| `coder`      | Sonnet 5.6 / medium | Sonnet 5.6 / high  | Opus 5.6 / medium  | Opus 5.6 / high             |
+| `qa-tester`  | Sonnet 5.6 / high   | Opus 5.6 / medium  | Opus 5.6 / high    | Fable 5.2 / high            |
+| `reviewer`   | Sonnet 5.6 / medium | Sonnet 5.6 / high  | Sonnet 5.6 / high  | Opus 5.6 / high             |
 | `documenter` | Haiku 5.5 / medium  | Haiku 5.5 / medium | Haiku 5.5 / medium | Haiku 5.5 / medium          |
 
 ### Effort level overrides
@@ -109,8 +109,8 @@ You are running a 3-phase pipeline (5 underlying agents). Complete every phase i
     agent that failed:
     > Level `--[high|max]` could not start the [architect / QA] on Fable 5.2. Resolve the prompt
     > above (or run `/model` to check availability), then reply **Retry** to try Fable again, or
-    > **Opus** to continue this agent on Opus 5.5.
-    Do not silently downgrade to Opus 5.5, and do not continue the pipeline. Wait for the reply.
+    > **Opus** to continue this agent on Opus 5.6.
+    Do not silently downgrade to Opus 5.6, and do not continue the pipeline. Wait for the reply.
     On **Opus** (accept **Standard** as a synonym), re-run that call **without `model`** but
     **keeping any `effort` from the override matrix** (QA at `--max` keeps `effort: high`; the
     architect needs none). Keep that agent off Fable for the rest of the session, even if `LEVEL`
@@ -131,7 +131,7 @@ You are running a 3-phase pipeline (5 underlying agents). Complete every phase i
 
        If the failure was on a QA call, also state that the coder's changes are in the working
        tree and have not passed QA or review.
-    3. Stop. Do not fall back to Opus 5.5, and do not continue the pipeline.
+    3. Stop. Do not fall back to Opus 5.6, and do not continue the pipeline.
 
     The disarm MUST happen before the report, and MUST happen even when this failure occurs in
     Phase 1 - well before the pipeline's normal disarm points at GATE 2 and DONE. Leaving the flag
@@ -164,7 +164,7 @@ The coder, qa-tester, and reviewer agents iterate among themselves. **Do NOT ask
 
       | Session `LEVEL` | Coder normally                  | Coder escalated                                        |
       | --------------- | ------------------------------- | ------------------------------------------------------ |
-      | `low`           | `effort: medium`                | no overrides (frontmatter: Sonnet 5.5 / high)          |
+      | `low`           | `effort: medium`                | no overrides (frontmatter: Sonnet 5.6 / high)          |
       | default         | no overrides                    | `model: opus`, `effort: medium`                        |
       | `high`          | `model: opus`, `effort: medium` | `model: opus` (frontmatter `high`)                     |
       | `max`           | `model: opus`                   | `model: opus` (no change - nowhere to go)              |
